@@ -4,6 +4,10 @@ if (!defined('ABSPATH')) exit;
 // Registrar y cargar scripts/estilos para el admin
 function simpleforms_enqueue_scripts()
 {
+  // Solo carga si estamos en la página específica de tu plugin
+  if (!isset($_GET['page']) || $_GET['page'] !== 'simple-forms') {
+    return;
+  }
 
   wp_register_style(
     'form_styles',
