@@ -73,7 +73,28 @@ function simple_forms_render_page()
         <div>
           <input type="text" placeholder="Nombre del formulario" class="title-form info-form" id="title-form" value="<?php echo esc_attr($form_title); ?>" <?php disabled($form_id !== null); ?>>
         </div>
-        <div class="fields-added">
+
+        <div>
+          <label for="simpleforms-mail-recipient"><?php esc_html_e('Enviar notificaciones a', 'simple-forms'); ?></label>
+          <select id="simpleforms-mail-recipient" name="mail[recipient]">
+            <?php foreach ([
+              'none' => __('Nadie', 'simple-forms'),
+              'user' => __('Usuario que envía el formulario', 'simple-forms'),
+              'admin' => __('Administrador del sitio', 'simple-forms'),
+              'both' => __('Usuario y administrador del sitio', 'simple-forms'),
+            ] as $recipient => $label) : ?>
+              <option value="<?php echo esc_attr($recipient); ?>" <?php selected($mail['recipient'] ?? 'none', $recipient); ?>><?php echo esc_html($label); ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div class="nav-tab-wrapper simpleforms-editor-tabs" role="tablist" aria-label="<?php esc_attr_e('Editor del formulario', 'simple-forms'); ?>">
+          <button type="button" id="simpleforms-tab-fields" class="nav-tab nav-tab-active" role="tab" aria-selected="true" aria-controls="simpleforms-panel-fields"><?php esc_html_e('Campos', 'simple-forms'); ?></button>
+          <button type="button" id="simpleforms-tab-user-mail" class="nav-tab" role="tab" aria-selected="false" aria-controls="simpleforms-panel-user-mail" tabindex="-1"><?php esc_html_e('Correo al usuario', 'simple-forms'); ?></button>
+          <button type="button" id="simpleforms-tab-admin-mail" class="nav-tab" role="tab" aria-selected="false" aria-controls="simpleforms-panel-admin-mail" tabindex="-1"><?php esc_html_e('Correo al administrador', 'simple-forms'); ?></button>
+        </div>
+
+        <div id="simpleforms-panel-fields" class="fields-added" role="tabpanel" aria-labelledby="simpleforms-tab-fields" tabindex="0">
           <?php foreach ($forms as $form) {
             if ((int) $form['id'] === $form_id) {
 
@@ -120,21 +141,7 @@ function simple_forms_render_page()
           ?>
         </div>
 
-        <fieldset>
-          <legend><?php esc_html_e('Notificaciones por correo', 'simple-forms'); ?></legend>
-          <label for="simpleforms-mail-recipient"><?php esc_html_e('Enviar a', 'simple-forms'); ?></label>
-          <select id="simpleforms-mail-recipient" name="mail[recipient]">
-            <?php foreach ([
-              'none' => __('Nadie', 'simple-forms'),
-              'user' => __('Usuario que envía el formulario', 'simple-forms'),
-              'admin' => __('Administrador del sitio', 'simple-forms'),
-              'both' => __('Usuario y administrador del sitio', 'simple-forms'),
-            ] as $recipient => $label) : ?>
-              <option value="<?php echo esc_attr($recipient); ?>" <?php selected($mail['recipient'] ?? 'none', $recipient); ?>><?php echo esc_html($label); ?></option>
-            <?php endforeach; ?>
-          </select>
-          <div id="simpleforms-mail-user-settings" hidden>
-            <h4><?php esc_html_e('Correo al usuario', 'simple-forms'); ?></h4>
+        <div id="simpleforms-panel-user-mail" role="tabpanel" aria-labelledby="simpleforms-tab-user-mail" hidden>
             <p>
               <label for="simpleforms-mail-email-field"><?php esc_html_e('Campo de correo del usuario', 'simple-forms'); ?></label><br>
               <select id="simpleforms-mail-email-field" name="mail[email_field]" data-selected="<?php echo esc_attr($mail['email_field'] ?? ''); ?>">
@@ -145,13 +152,14 @@ function simple_forms_render_page()
               <label for="simpleforms-mail-user-subject"><?php esc_html_e('Asunto', 'simple-forms'); ?></label><br>
               <input id="simpleforms-mail-user-subject" name="mail[user_subject]" type="text" class="regular-text" value="<?php echo esc_attr($mail['user_subject'] ?? ''); ?>">
             </p>
-            <p>
+            <div>
               <label for="simpleforms-mail-user-message"><?php esc_html_e('Mensaje', 'simple-forms'); ?></label><br>
-              <textarea id="simpleforms-mail-user-message" name="mail[user_message]" class="large-text" rows="4"><?php echo esc_textarea($mail['user_message'] ?? ''); ?></textarea>
-            </p>
-          </div>
-          <div id="simpleforms-mail-admin-settings" hidden>
-            <h4><?php esc_html_e('Correo al administrador', 'simple-forms'); ?></h4>
+              <?php simple_forms_mail_editor($mail, 'user'); ?>
+              <?php simple_forms_mail_placeholders('user'); ?>
+            </div>
+            <p class="description"><?php esc_html_e('Deja el asunto o el mensaje en blanco para usar el texto predeterminado.', 'simple-forms'); ?></p>
+        </div>
+        <div id="simpleforms-panel-admin-mail" role="tabpanel" aria-labelledby="simpleforms-tab-admin-mail" hidden>
             <p>
               <label for="simpleforms-mail-admin-recipients"><?php esc_html_e('Destinatarios', 'simple-forms'); ?></label><br>
               <input id="simpleforms-mail-admin-recipients" name="mail[admin_recipients]" type="email" multiple class="regular-text" aria-describedby="simpleforms-mail-admin-help" value="<?php echo esc_attr($mail['admin_recipients'] ?? ''); ?>">
@@ -161,13 +169,13 @@ function simple_forms_render_page()
               <label for="simpleforms-mail-admin-subject"><?php esc_html_e('Asunto', 'simple-forms'); ?></label><br>
               <input id="simpleforms-mail-admin-subject" name="mail[admin_subject]" type="text" class="regular-text" value="<?php echo esc_attr($mail['admin_subject'] ?? ''); ?>">
             </p>
-            <p>
+            <div>
               <label for="simpleforms-mail-admin-message"><?php esc_html_e('Mensaje', 'simple-forms'); ?></label><br>
-              <textarea id="simpleforms-mail-admin-message" name="mail[admin_message]" class="large-text" rows="4"><?php echo esc_textarea($mail['admin_message'] ?? ''); ?></textarea>
-            </p>
-          </div>
-          <p id="simpleforms-mail-template-help" class="description" hidden><?php esc_html_e('Deja el asunto o el mensaje en blanco para usar el texto predeterminado.', 'simple-forms'); ?></p>
-        </fieldset>
+              <?php simple_forms_mail_editor($mail, 'admin'); ?>
+              <?php simple_forms_mail_placeholders('admin'); ?>
+            </div>
+            <p class="description"><?php esc_html_e('Deja el asunto o el mensaje en blanco para usar el texto predeterminado.', 'simple-forms'); ?></p>
+        </div>
 
         <div class="fields-hidden">
           <input type="hidden" id="simpleforms-edit-form-id" value="<?php echo esc_attr($form_id ?? ''); ?>">
@@ -184,6 +192,7 @@ function simple_forms_render_page()
         </div>
 
         <?php wp_nonce_field('simple_forms_save_action', 'simple_forms_nonce'); ?>
+        <input type="hidden" name="mail[message_format]" value="html">
 
         <button type="submit" class="save-json-form btn-primary">Guardar Formulario</button>
       </form>
@@ -319,6 +328,38 @@ function simple_forms_render_page()
 
 <?php }
 
+
+function simple_forms_mail_editor(array $mail, string $recipient): void
+{
+  $message = $mail[$recipient . '_message'] ?? '';
+  if (($mail['message_format'] ?? '') !== 'html') {
+    $message = wpautop(htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+  }
+
+  wp_editor($message, 'simpleforms-mail-' . $recipient . '-message', [
+    'textarea_name' => 'mail[' . $recipient . '_message]',
+    'textarea_rows' => 8,
+    'media_buttons' => false,
+    'wpautop' => false,
+    'tinymce' => ['convert_urls' => false],
+    'quicktags' => true,
+  ]);
+}
+
+function simple_forms_mail_placeholders(string $recipient): void
+{
+  $selectId = 'simpleforms-mail-' . $recipient . '-placeholder';
+  ?>
+  <p class="simpleforms-mail-placeholders" data-editor="<?php echo esc_attr('simpleforms-mail-' . $recipient . '-message'); ?>">
+    <label for="<?php echo esc_attr($selectId); ?>"><?php esc_html_e('Campo del formulario', 'simple-forms'); ?></label>
+    <select id="<?php echo esc_attr($selectId); ?>">
+      <option value=""><?php esc_html_e('Selecciona un campo', 'simple-forms'); ?></option>
+    </select>
+    <button type="button" class="button" disabled><?php esc_html_e('Insertar marcador', 'simple-forms'); ?></button>
+  </p>
+  <p class="description"><?php esc_html_e('También puedes escribir el nombre del campo entre corchetes, por ejemplo [nombre_usuario] o [Salón o espacio].', 'simple-forms'); ?></p>
+  <?php
+}
 
 function sf_handle_form_submission($data)
 {

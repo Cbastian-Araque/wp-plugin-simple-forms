@@ -13,7 +13,7 @@ function simpleforms_enqueue_scripts()
     'form_styles',
     PLUGIN_URL . '/assets/src/css/main.min.css',
     [],
-    PLUGIN_VERSION
+    PLUGIN_VERSION . '.' . filemtime(__DIR__ . '/assets/src/css/main.min.css')
   );
   wp_enqueue_style('form_styles');
 

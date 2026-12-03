@@ -9,6 +9,31 @@
   gap: 12px;
   width: 40%;
   height: fit-content;
+  min-width: 0;
+
+  &.simpleforms-mail-active {
+    width: min(100%, 850px);
+    box-sizing: border-box;
+  }
+
+  .simpleforms-editor-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+
+    .nav-tab {
+      margin-left: 0;
+      cursor: pointer;
+    }
+  }
+
+  [role="tabpanel"] .regular-text {
+    max-width: 100%;
+  }
+
+  [role="tabpanel"][hidden] {
+    display: none;
+  }
 
   input{
     border: none;

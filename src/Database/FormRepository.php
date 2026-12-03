@@ -68,14 +68,16 @@ class FormRepository
         }
       }
 
+      $messageFormat = ($mail['message_format'] ?? '') === 'html' ? 'html' : 'text';
       $data['mail_settings'] = wp_json_encode([
         'recipient' => $recipient,
         'email_field' => $validEmailField ? $emailField : '',
         'admin_recipients' => implode(', ', $adminAddresses),
         'admin_subject' => sanitize_text_field($mail['admin_subject'] ?? ''),
-        'admin_message' => sanitize_textarea_field($mail['admin_message'] ?? ''),
+        'admin_message' => $this->sanitize_mail_message($mail['admin_message'] ?? '', $messageFormat),
         'user_subject' => sanitize_text_field($mail['user_subject'] ?? ''),
-        'user_message' => sanitize_textarea_field($mail['user_message'] ?? ''),
+        'user_message' => $this->sanitize_mail_message($mail['user_message'] ?? '', $messageFormat),
+        'message_format' => $messageFormat,
       ]);
       $formats[] = '%s';
     }
@@ -100,6 +102,15 @@ class FormRepository
     $data['created_at'] = current_time('mysql');
     $formats[] = '%s';
     return $wpdb->insert($this->table_schemas, $data, $formats);
+  }
+
+  private function sanitize_mail_message($message, string $format): string
+  {
+    if (!is_string($message)) {
+      return '';
+    }
+
+    return $format === 'html' ? trim(wp_kses_post($message)) : sanitize_textarea_field($message);
   }
 
   /**

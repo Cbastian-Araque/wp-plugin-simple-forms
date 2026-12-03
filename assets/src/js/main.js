@@ -129,13 +129,17 @@
   // Funciones para crear el formulario
   jQuery(function ($) {
     const $formPreview = $('#form-generate-json');
+    if (!$formPreview.length) return;
+
     const basicInfoForm = $('.info-form'); // Los campos básicos del formulario
     const $mailRecipient = $('#simpleforms-mail-recipient');
     const $mailEmailField = $('#simpleforms-mail-email-field');
     const $mailAdminRecipients = $('#simpleforms-mail-admin-recipients');
     const $saveButton = $('.save-json-form');
+    const tabs = $formPreview.find('[role="tab"]').get();
+    const mailEditorIds = ['simpleforms-mail-user-message', 'simpleforms-mail-admin-message'];
+    const $placeholderControls = $formPreview.find('.simpleforms-mail-placeholders');
 
-    let $htmlTiny = tinyMCE.get('labelfield');
     let $selectField = $('#type-field');
     let $requiredField = $('#required-field');
     let $customClassField = $('#class-field');
@@ -157,6 +161,61 @@
     let $btnAddOption = $('.btn-add-option'); // BOtón para agregar opciones (para el campo select)
     let $btnAddRadio = $('.btn-add-checkradio'); // BOtón para agregar opciones (para el campo radio)
 
+    function activateEditorTab(activeTab) {
+      tabs.forEach((tab) => {
+        const active = tab === activeTab;
+        tab.classList.toggle('nav-tab-active', active);
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        d.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+      });
+
+      const showingMail = activeTab.id !== 'simpleforms-tab-fields';
+      $settingsField.prop('hidden', showingMail);
+      $formPreview.toggleClass('simpleforms-mail-active', showingMail);
+    }
+
+    $(tabs).on('click', function () {
+      activateEditorTab(this);
+    }).on('keydown', function (event) {
+      const index = tabs.indexOf(this);
+      const nextIndex = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
+      if (typeof nextIndex !== 'number') return;
+
+      event.preventDefault();
+      activateEditorTab(tabs[nextIndex]);
+      tabs[nextIndex].focus();
+    });
+
+    $formPreview[0].addEventListener('invalid', (event) => {
+      const firstInvalid = $formPreview[0].querySelector('input:invalid, select:invalid, textarea:invalid');
+      if (firstInvalid !== event.target) return;
+
+      const panel = event.target.closest('[role="tabpanel"]');
+      if (panel?.hidden) {
+        activateEditorTab(d.getElementById(panel.getAttribute('aria-labelledby')));
+      }
+    }, true);
+
+    function getEditorContent(id) {
+      const editor = window.tinymce?.get(id);
+      return editor?.initialized && !editor.isHidden() ? editor.getContent() : d.getElementById(id).value;
+    }
+
+    function setFieldLabel(value) {
+      const editor = window.tinymce?.get('labelfield');
+      if (editor?.initialized && !editor.isHidden()) {
+        editor.setContent(value);
+      } else {
+        d.getElementById('labelfield').value = value;
+      }
+    }
+
     function getFormFields() {
       const fields = {};
       $wrapperFields.find('.field-form').each(function () {
@@ -166,27 +225,49 @@
     }
 
     function refreshMailFields(selectedField = $mailEmailField.val()) {
-      const recipient = $mailRecipient.val();
-      const sendToUser = ['user', 'both'].includes(recipient);
-      const sendToAdmin = ['admin', 'both'].includes(recipient);
-      $('#simpleforms-mail-user-settings').prop('hidden', !sendToUser);
-      $('#simpleforms-mail-admin-settings').prop('hidden', !sendToAdmin);
-      $('#simpleforms-mail-template-help').prop('hidden', !(sendToUser || sendToAdmin));
-      $mailAdminRecipients.prop('disabled', !sendToAdmin);
-      $mailEmailField.prop({ disabled: !sendToUser, required: sendToUser });
+      $mailEmailField.prop('required', ['user', 'both'].includes($mailRecipient.val()));
       $mailEmailField.find('option').slice(1).remove();
 
-      $wrapperFields.find('.field-form').each(function () {
+      const fields = $wrapperFields.find('.field-form').map(function () {
         const fieldId = this.getAttribute('data-field-id');
         const field = JSON.parse(this.getAttribute('data-info-field'))[fieldId];
+        const label = $(this).find('.field-label').text().trim();
         if (field?.type === 'email') {
-          const label = $(this).find('.field-label').text().trim();
           $mailEmailField.append(new Option(`${label || 'Correo'} (${fieldId})`, fieldId));
         }
-      });
+        return field?.type === 'file' ? null : { id: fieldId, label: label || fieldId };
+      }).get();
       $mailEmailField.val(selectedField);
       if ($mailEmailField.val() === null) $mailEmailField.val('');
+
+      $placeholderControls.each(function () {
+        const select = this.querySelector('select');
+        const marker = select.value;
+        select.options.length = 1;
+        fields.forEach(({ id, label }) => select.add(new Option(`${label} [${id}]`, `[${id}]`)));
+        select.value = fields.some(({ id }) => marker === `[${id}]`) ? marker : '';
+        this.querySelector('button').disabled = !select.value;
+      });
     }
+
+    $placeholderControls.on('change', 'select', function () {
+      this.closest('.simpleforms-mail-placeholders').querySelector('button').disabled = !this.value;
+    }).on('click', 'button', function () {
+      const control = this.closest('.simpleforms-mail-placeholders');
+      const marker = control.querySelector('select').value;
+      if (!marker) return;
+
+      const editor = window.tinymce?.get(control.dataset.editor);
+      if (editor?.initialized && !editor.isHidden()) {
+        editor.focus();
+        editor.insertContent($('<span>').text(marker).html());
+        editor.fire('change');
+      } else {
+        const textarea = d.getElementById(control.dataset.editor);
+        textarea.setRangeText(marker, textarea.selectionStart, textarea.selectionEnd, 'end');
+        $(textarea).trigger('input').trigger('focus');
+      }
+    });
 
     function printOptionElement(key = '', value = '') { // HTML para las opciones que se agregan al campo
       return `
@@ -211,7 +292,7 @@
 
     function clearSettingsField() {
       // Limpiar Los datos básicos de los campos
-      $htmlTiny.setContent(''); // Label
+      setFieldLabel('');
       $selectField.val('text').trigger('change'); // Select
       $validateDate.val('').trigger('change'); // Select
       $requiredField.prop('checked', false); // Campo requerido
@@ -252,7 +333,7 @@
      */
     function add_field(isEditing = false) {
       // Obtener los datos básicos para el campo (etiqueta, tipo, requerido)
-      const labelInput = $htmlTiny.getContent();
+      const labelInput = getEditorContent('labelfield');
       const typeField = $selectField.val();
       const requiredField = $requiredField[0].checked;
       const classField = $customClassField.val();
@@ -327,7 +408,7 @@
         objExtras['div_class'] = classField;
       }
 
-      if ($htmlTiny.getContent().trim() !== '') {
+      if (labelInput.trim() !== '') {
         $('#wp-labelfield-wrap').closest('.basic-field').removeClass('no-empty');
       } else {
         $('#wp-labelfield-wrap').closest('.basic-field').addClass('no-empty');
@@ -404,7 +485,7 @@
               const campo = jsonField[key]; // Accede al objeto anidado
 
               $selectField.val(campo.type).trigger('change');
-              $htmlTiny.setContent(campo.label);
+              setFieldLabel(campo.label);
               $requiredField.prop('checked', campo.required);
 
               if (campo.extras) { // Obtener los campos extras para editar
@@ -585,6 +666,14 @@
       // Detectar cambios en campos de información básica del formulario (Título, correos, prefooter, label de botón)
       form.find('input[type="text"], input[type="email"], input[type="checkbox"], select, textarea').on('change input', detectarCambios);
 
+      function watchMailEditor(editor) {
+        if (mailEditorIds.includes(editor?.id)) {
+          editor.on('input change undo redo', detectarCambios);
+        }
+      }
+      $(d).on('tinymce-editor-init', (_, editor) => watchMailEditor(editor));
+      mailEditorIds.forEach((id) => watchMailEditor(window.tinymce?.get(id)));
+
       // Configurar el observer
       const observer = new MutationObserver(function (mutations) {
         refreshMailFields();
@@ -659,16 +748,21 @@
             email_field: $mailEmailField.val() || '',
             admin_recipients: $mailAdminRecipients.val(),
             admin_subject: $('#simpleforms-mail-admin-subject').val(),
-            admin_message: $('#simpleforms-mail-admin-message').val(),
+            admin_message: getEditorContent('simpleforms-mail-admin-message'),
             user_subject: $('#simpleforms-mail-user-subject').val(),
-            user_message: $('#simpleforms-mail-user-message').val(),
+            user_message: getEditorContent('simpleforms-mail-user-message'),
+            message_format: $formPreview.find('[name="mail[message_format]"]').val(),
           },
         }
       };
 
       // Validar campos
       let isValid = notAllowFieldsEmpty(basicInfoForm);
-      if (!isValid) return;
+      if (!isValid) {
+        activateEditorTab(tabs[0]);
+        $('#title-form').trigger('focus');
+        return;
+      }
 
       // Actualizar el JSON en la vista previa
       $formPreview.attr('data-json-form', JSON.stringify(formData));
