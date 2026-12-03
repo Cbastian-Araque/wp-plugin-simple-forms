@@ -9,7 +9,7 @@ class SimpleForms_Migration
   private $wpdb;
   private $charset;
   private $prefix;
-  private $db_version = '1.0.1'; // Incrementar cuando se cambie la estructura
+  private $db_version = '1.0.2'; // Incrementar cuando se cambie la estructura
 
   public function __construct()
   {
@@ -38,7 +38,10 @@ class SimpleForms_Migration
     }
 
     // Guardamos versión de DB
-    update_option(TABLE_PREFIX . 'db_version', $this->db_version);
+    $schemas = $this->prefix . TABLE_FORMS_SCHEMAS;
+    if ($this->wpdb->get_var("SHOW COLUMNS FROM {$schemas} LIKE 'mail_settings'") === 'mail_settings') {
+      update_option(TABLE_PREFIX . 'db_version', $this->db_version);
+    }
   }
 
   /**
@@ -85,7 +88,8 @@ class SimpleForms_Migration
       form_name VARCHAR(255) NOT NULL,
       form_title VARCHAR(255) NOT NULL,
       version INT DEFAULT 1,
-      form_fields LONGTEXT NOT NULL, -- JSON del formulario
+      form_fields LONGTEXT NOT NULL,
+      mail_settings LONGTEXT,
       shortcode VARCHAR(255) DEFAULT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

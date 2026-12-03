@@ -7,6 +7,8 @@ function simple_forms_render_page()
 {
   $forms = [];
   $form_id = null;
+  $form_title = '';
+  $mail = [];
 
   // Tipos de campos
   $arr_type_fields = [
@@ -18,7 +20,7 @@ function simple_forms_render_page()
     "textarea" => "Texto largo",
     "select" => "Selección",
     "date" => "Fecha",
-    "time" => "Tiempo",
+    "time" => "Hora",
     "file" => "Archivo",
   ];
   asort($arr_type_fields);
@@ -31,10 +33,10 @@ function simple_forms_render_page()
     global $wpdb;
 
     $table = $wpdb->prefix . TABLE_PREFIX . TABLE_FORMS_SCHEMAS;
-    $form_id = $_GET['form_id'];
+    $form_id = absint($_GET['form_id']);
 
     // Obtener los formularios desde la base de datos
-    $results = $wpdb->get_results("SELECT * FROM {$table} WHERE id = {$form_id}", ARRAY_A);
+    $results = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d", $form_id), ARRAY_A);
 
     if (empty($results)) {
       echo "<h3>No hay formularios para mostrar.</h3>";
@@ -47,6 +49,8 @@ function simple_forms_render_page()
     }
 
     $forms = $results;
+    $form_title = $forms[0]['form_title'];
+    $mail = json_decode($forms[0]['mail_settings'] ?? '', true) ?: [];
 
   endif;
 ?>
@@ -60,18 +64,18 @@ function simple_forms_render_page()
       <?php
       $jsonInit = '';
       foreach ($forms as $form) {
-        if ($form['id'] === $form_id) {
+        if ((int) $form['id'] === $form_id) {
           $jsonInit .= json_encode($form);
         }
       }
       ?>
       <form method="POST" action="" id="form-generate-json" data-json-form="<?php echo htmlspecialchars($jsonInit, ENT_QUOTES, 'UTF-8') ?>">
         <div>
-          <input type="text" placeholder="Nombre del formulario" class="title-form info-form" id="title-form" value="<?php echo isset($_GET['form_title']) ? sanitize_text_field($_GET['form_title']) : null ?>" <?php echo isset($_GET['form_title']) ? 'disabled' : '' ?>>
+          <input type="text" placeholder="Nombre del formulario" class="title-form info-form" id="title-form" value="<?php echo esc_attr($form_title); ?>" <?php disabled($form_id !== null); ?>>
         </div>
         <div class="fields-added">
           <?php foreach ($forms as $form) {
-            if ($form['id'] === $form_id) {
+            if ((int) $form['id'] === $form_id) {
 
               $field_schema = "";
               $data_field = [];
@@ -116,17 +120,57 @@ function simple_forms_render_page()
           ?>
         </div>
 
+        <fieldset>
+          <legend><?php esc_html_e('Notificaciones por correo', 'simple-forms'); ?></legend>
+          <label for="simpleforms-mail-recipient"><?php esc_html_e('Enviar a', 'simple-forms'); ?></label>
+          <select id="simpleforms-mail-recipient" name="mail[recipient]">
+            <?php foreach ([
+              'none' => __('Nadie', 'simple-forms'),
+              'user' => __('Usuario que envía el formulario', 'simple-forms'),
+              'admin' => __('Administrador del sitio', 'simple-forms'),
+              'both' => __('Usuario y administrador del sitio', 'simple-forms'),
+            ] as $recipient => $label) : ?>
+              <option value="<?php echo esc_attr($recipient); ?>" <?php selected($mail['recipient'] ?? 'none', $recipient); ?>><?php echo esc_html($label); ?></option>
+            <?php endforeach; ?>
+          </select>
+          <div id="simpleforms-mail-user-settings" hidden>
+            <h4><?php esc_html_e('Correo al usuario', 'simple-forms'); ?></h4>
+            <p>
+              <label for="simpleforms-mail-email-field"><?php esc_html_e('Campo de correo del usuario', 'simple-forms'); ?></label><br>
+              <select id="simpleforms-mail-email-field" name="mail[email_field]" data-selected="<?php echo esc_attr($mail['email_field'] ?? ''); ?>">
+                <option value=""><?php esc_html_e('Selecciona o agrega un campo de tipo Correo', 'simple-forms'); ?></option>
+              </select>
+            </p>
+            <p>
+              <label for="simpleforms-mail-user-subject"><?php esc_html_e('Asunto', 'simple-forms'); ?></label><br>
+              <input id="simpleforms-mail-user-subject" name="mail[user_subject]" type="text" class="regular-text" value="<?php echo esc_attr($mail['user_subject'] ?? ''); ?>">
+            </p>
+            <p>
+              <label for="simpleforms-mail-user-message"><?php esc_html_e('Mensaje', 'simple-forms'); ?></label><br>
+              <textarea id="simpleforms-mail-user-message" name="mail[user_message]" class="large-text" rows="4"><?php echo esc_textarea($mail['user_message'] ?? ''); ?></textarea>
+            </p>
+          </div>
+          <div id="simpleforms-mail-admin-settings" hidden>
+            <h4><?php esc_html_e('Correo al administrador', 'simple-forms'); ?></h4>
+            <p>
+              <label for="simpleforms-mail-admin-recipients"><?php esc_html_e('Destinatarios', 'simple-forms'); ?></label><br>
+              <input id="simpleforms-mail-admin-recipients" name="mail[admin_recipients]" type="email" multiple class="regular-text" aria-describedby="simpleforms-mail-admin-help" value="<?php echo esc_attr($mail['admin_recipients'] ?? ''); ?>">
+              <span id="simpleforms-mail-admin-help" class="description"><?php esc_html_e('Separa las direcciones con comas. Si dejas el campo vacío, se usará el correo del administrador de WordPress.', 'simple-forms'); ?></span>
+            </p>
+            <p>
+              <label for="simpleforms-mail-admin-subject"><?php esc_html_e('Asunto', 'simple-forms'); ?></label><br>
+              <input id="simpleforms-mail-admin-subject" name="mail[admin_subject]" type="text" class="regular-text" value="<?php echo esc_attr($mail['admin_subject'] ?? ''); ?>">
+            </p>
+            <p>
+              <label for="simpleforms-mail-admin-message"><?php esc_html_e('Mensaje', 'simple-forms'); ?></label><br>
+              <textarea id="simpleforms-mail-admin-message" name="mail[admin_message]" class="large-text" rows="4"><?php echo esc_textarea($mail['admin_message'] ?? ''); ?></textarea>
+            </p>
+          </div>
+          <p id="simpleforms-mail-template-help" class="description" hidden><?php esc_html_e('Deja el asunto o el mensaje en blanco para usar el texto predeterminado.', 'simple-forms'); ?></p>
+        </fieldset>
+
         <div class="fields-hidden">
-          <input type="hidden" id="simpleforms-edit-form-id" value="<?php echo isset($_GET['form_id']) ? esc_attr($_GET['form_id']) : '' ?>">
-          <!-- <div class="form-settings form-emails">
-            <span>Correos de notificación</span>
-            <input
-              type="text"
-              placeholder="correos separados por coma (,)"
-              class="emails-form info-form"
-              id="emails-form"
-              value="">
-          </div> -->
+          <input type="hidden" id="simpleforms-edit-form-id" value="<?php echo esc_attr($form_id ?? ''); ?>">
 
           <!-- <div class="form-settings form-btn-label">
             <span>Etiqueta del botón</span>
@@ -278,10 +322,14 @@ function simple_forms_render_page()
 
 function sf_handle_form_submission($data)
 {
+  if (!current_user_can('manage_options')) {
+    wp_die('No tienes permisos para guardar formularios.', '', ['response' => 403]);
+  }
+  check_admin_referer('simple_forms_save_action', 'simple_forms_nonce');
+
   // Sanitizar los campos básicos
   $form_id     = sanitize_text_field($data['form_id']);
   $form_title  = sanitize_text_field($data['form_title']);
-  $form_email  = sanitize_text_field($data['form_email']);
 
   // Decodificar el JSON de los campos
   $form_fields = json_decode(stripslashes($data['form_fields']), true);
@@ -296,14 +344,22 @@ function sf_handle_form_submission($data)
     'version'  => 1,
     'fields'   => $form_fields,
     'settings' => [
-      'titulo'      => $form_title,
-      'email_list'  => $form_email
+      'titulo' => $form_title,
     ]
   ];
+  if (isset($data['mail']) && is_array($data['mail'])) {
+    $form['settings']['mail'] = wp_unslash($data['mail']);
+  }
 
   // Guardar el formulario
   $repo = new FormRepository();
-  $repo->save_form($form);
+  $result = $repo->save_form($form);
+  if (is_wp_error($result)) {
+    wp_die(esc_html($result->get_error_message()));
+  }
+  if ($result === false) {
+    wp_die('No se pudo guardar el formulario.');
+  }
 
   // Redirigir al listado después de guardar
   wp_redirect(admin_url('admin.php?page=form-listing&status=saved'));

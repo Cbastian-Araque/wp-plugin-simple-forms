@@ -18,13 +18,13 @@ function simpleforms_enqueue_scripts()
   wp_enqueue_style('form_styles');
 
   wp_register_script(
-    'form_scripts',
+    'simple-forms-editor',
     PLUGIN_URL . '/assets/dist/main.js',
     ['jquery'],
-    PLUGIN_VERSION,
+    PLUGIN_VERSION . '.' . filemtime(__DIR__ . '/assets/dist/main.js'),
     true
   );
-  wp_enqueue_script('form_scripts');
+  wp_enqueue_script('simple-forms-editor');
 
   wp_register_script(
     'form_ajax',
@@ -35,14 +35,6 @@ function simpleforms_enqueue_scripts()
   );
   wp_enqueue_script('form_ajax');
 
-  wp_localize_script(
-    'form_scripts',
-    'SimpleFormsAjax',
-    [
-      'ajaxurl' => admin_url('admin-ajax.php'),
-      'nonce'   => wp_create_nonce('simpleforms_nonce')
-    ]
-  );
 }
 
 // Hook: cargar scripts del front-end

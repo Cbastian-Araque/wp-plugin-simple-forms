@@ -14,6 +14,9 @@ class FormRenderer
             return "<p>Error: los campos del formulario no son válidos.</p>";
         }
 
+        $mail = json_decode($form['mail_settings'] ?? '', true);
+        $recipientField = in_array($mail['recipient'] ?? '', ['user', 'both'], true) ? ($mail['email_field'] ?? null) : null;
+
         ob_start();
 
         echo '<form class="simple-form" action="' . admin_url('admin-post.php') . '" method="post" enctype="multipart/form-data">';
@@ -29,8 +32,8 @@ class FormRenderer
             $placeholder = isset($field['placeholder']) ? esc_attr($field['placeholder']) : '';
             $value       = isset($field['value']) ? esc_attr($field['value']) : '';
             $class       = isset($field['class']) ? esc_attr($field['class']) : '';
-            $multiple    = $field['extras']['multiple'] === 'true' ? 'multiple' : '';
-            $single_checkbox = $field['extras']['is_tos'] === 'true' ? true : false;
+            $multiple    = ($field['extras']['multiple'] ?? false) === 'true' ? 'multiple' : '';
+            $single_checkbox = ($field['extras']['is_tos'] ?? false) === 'true';
 
             echo "<fieldset class='sf-field ". ($single_checkbox ? 'single-checkbox' : '') ."'>";
 
@@ -50,6 +53,14 @@ class FormRenderer
                 case 'tel':
                 case 'password':
                 case 'date':
+                case 'time':
+                    $emailList = '';
+                    $hintId = '';
+                    if ($type === 'email' && (string) $field_id === $recipientField) {
+                        $hintId = wp_unique_id('simple-forms-email-hint-');
+                        $emailList = "multiple aria-describedby='$hintId'";
+                    }
+
                     echo "<input 
                             type='$type' 
                             id='$field_id' 
@@ -57,8 +68,12 @@ class FormRenderer
                             value='$value'
                             placeholder='$placeholder'
                             class='$class'
+                            $emailList
                             $required
                           >";
+                    if ($hintId !== '') {
+                        echo "<small id='$hintId'>" . esc_html__('Puedes ingresar varios correos separados por comas.', 'simple-forms') . '</small>';
+                    }
                     break;
 
 

@@ -18,15 +18,27 @@ class SimpleForms_FormHandler
   public function handle_save_form()
   {
 
-    if (!isset($_POST['form'])) {
-      wp_send_json_error("No data received");
+    if (!current_user_can('manage_options')) {
+      wp_send_json_error('No tienes permisos para guardar formularios.', 403);
+    }
+    if (!check_ajax_referer('simple_forms_save_action', 'simple_forms_nonce', false)) {
+      wp_send_json_error('Recarga la página antes de guardar el formulario.', 403);
+    }
+    if (!isset($_POST['form']) || !is_array($_POST['form'])) {
+      wp_send_json_error('No se recibieron los datos del formulario.', 400);
     }
 
-    $form = $_POST['form'];
+    $form = wp_unslash($_POST['form']);
 
     // Llamar al repositorio
     $repo = new FormRepository();
-    $repo->save_form($form);
+    $result = $repo->save_form($form);
+    if (is_wp_error($result)) {
+      wp_send_json_error($result->get_error_message(), 400);
+    }
+    if ($result === false) {
+      wp_send_json_error('No se pudo guardar el formulario.', 500);
+    }
 
     wp_send_json_success("Formulario guardado correctamente");
   }

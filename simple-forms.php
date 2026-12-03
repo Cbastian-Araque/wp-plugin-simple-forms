@@ -6,7 +6,7 @@
  * Author URI: https://cbastian-araque.github.io/My-Portfolio/
  * Plugin URI: https://github.com/Cbastian-Araque/wp-plugin-simple-forms
  * Description: Create your form since a UI, copy the shortcode generated and paste on your page.
- * Version: 2.0.2
+ * Version: 2.0.3
  * Requires at least: 6.5
  * Requires PHP: 8
  * License: GPLv3
@@ -57,6 +57,11 @@ require_once plugin_dir_path(__FILE__) . 'src/Frontend/FormSubmit.php';
 require_once plugin_dir_path(__FILE__) . 'includes/includes.php';
 
 // Base Hooks
+add_action('admin_init', function () {
+  if (current_user_can('manage_options')) {
+    (new SimpleForms_Migration())->smart_upgrade();
+  }
+});
 register_activation_hook(__FILE__, 'simple_forms_on_activate');
 register_deactivation_hook(__FILE__, 'simple_forms_deactivate');
 register_uninstall_hook(__FILE__, 'simple_forms_on_uninstall');

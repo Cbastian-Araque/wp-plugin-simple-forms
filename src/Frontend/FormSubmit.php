@@ -1,5 +1,7 @@
 <?php
 
+use CbastianAraque\SimpleForms\Frontend\FormNotifications;
+
 if (!defined('ABSPATH')) exit;
 
 class SimpleForms_FormSubmit
@@ -38,21 +40,20 @@ class SimpleForms_FormSubmit
     }
 
     // Obtener y decodificar schema de campos
-    $fields_schema = [];
-
-    if (!empty($form->form_fields)) {
-      $decoded = json_decode($form->form_fields, true);
-      $fields_schema = $decoded;
-    }
+    $fields_schema = json_decode($form->form_fields ?? '', true);
+    $fields_schema = is_array($fields_schema) ? $fields_schema : [];
 
     // Crear registro principal
-    $wpdb->insert(
+    $inserted = $wpdb->insert(
       $table_entries,
       [
         'form_id'      => $form->id,
         'url_register' => esc_url_raw($_SERVER['HTTP_REFERER'])
       ]
     );
+    if (!$inserted) {
+      wp_die('No se pudo guardar el envío del formulario.', '', ['response' => 500]);
+    }
 
     $entry_id = $wpdb->insert_id;
 
@@ -147,6 +148,8 @@ class SimpleForms_FormSubmit
         }
       }
     }
+
+    (new FormNotifications())->send($form, $fields_schema, $_POST, $entry_id);
 
     // Redirección con éxito
     wp_redirect(add_query_arg('enviado', '1', $_SERVER['HTTP_REFERER']));

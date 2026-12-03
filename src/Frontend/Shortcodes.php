@@ -40,6 +40,14 @@ class Shortcodes
       return "<p>Error interno: Formulario inválido.</p>";
     }
 
+    wp_enqueue_script(
+      'simple-forms-pickers',
+      PLUGIN_URL . 'assets/src/frontend/pickers.js',
+      [],
+      PLUGIN_VERSION,
+      true
+    );
+
     // Renderizar el formulario
     $renderer = new FormRenderer();
 

@@ -5,6 +5,8 @@
  */
 namespace CbastianAraque\SimpleForms\Database;
 
+use CbastianAraque\SimpleForms\MailRecipients;
+
 if (!defined('ABSPATH')) exit;
 
 class FormRepository
@@ -26,14 +28,57 @@ class FormRepository
   {
     global $wpdb;
 
+    $fields = $form['fields'] ?? [];
+    if (!is_array($fields)) {
+      return new \WP_Error('invalid_fields', 'Los campos del formulario son inválidos.');
+    }
+
+    $formName = to_slug(sanitize_text_field($form['settings']['titulo']));
     $data = [
-      'form_name'   => to_slug(sanitize_text_field($form['settings']['titulo'])),
+      'form_name'   => $formName,
       'form_title'  => sanitize_text_field($form['settings']['titulo']),
       'version'     => intval($form['version']),
-      'form_fields' => wp_json_encode($form['fields'], JSON_UNESCAPED_UNICODE),
-      'shortcode'   => '[simple_form id="' . sanitize_text_field($form['id']) . '"]',
+      'form_fields' => wp_json_encode($fields, JSON_UNESCAPED_UNICODE),
+      'shortcode'   => '[simple_form id="' . $formName . '"]',
       'updated_at'  => current_time('mysql'),
     ];
+    $formats = ['%s', '%s', '%d', '%s', '%s', '%s'];
+
+    $mail = $form['settings']['mail'] ?? null;
+    if ($mail !== null) {
+      $recipient = $mail['recipient'] ?? '';
+      $emailField = $mail['email_field'] ?? '';
+      $sendToUser = in_array($recipient, ['user', 'both'], true);
+      $validEmailField = is_string($emailField) && ($fields[$emailField]['type'] ?? '') === 'email';
+      if (!in_array($recipient, ['none', 'user', 'admin', 'both'], true)) {
+        return new \WP_Error('invalid_mail_recipient', 'Selecciona un destinatario válido para los correos.');
+      }
+      if ($sendToUser && !$validEmailField) {
+        return new \WP_Error('invalid_mail_field', 'Selecciona un campo de tipo Correo para enviar la confirmación.');
+      }
+
+      $adminList = $mail['admin_recipients'] ?? '';
+      if (!is_string($adminList)) {
+        return new \WP_Error('invalid_mail_address', 'Ingresa los correos del administrador separados por comas.');
+      }
+      $adminAddresses = MailRecipients::split($adminList);
+      foreach ($adminAddresses as $address) {
+        if (!is_email($address)) {
+          return new \WP_Error('invalid_mail_address', sprintf('Revisa la dirección de correo %s.', $address));
+        }
+      }
+
+      $data['mail_settings'] = wp_json_encode([
+        'recipient' => $recipient,
+        'email_field' => $validEmailField ? $emailField : '',
+        'admin_recipients' => implode(', ', $adminAddresses),
+        'admin_subject' => sanitize_text_field($mail['admin_subject'] ?? ''),
+        'admin_message' => sanitize_textarea_field($mail['admin_message'] ?? ''),
+        'user_subject' => sanitize_text_field($mail['user_subject'] ?? ''),
+        'user_message' => sanitize_textarea_field($mail['user_message'] ?? ''),
+      ]);
+      $formats[] = '%s';
+    }
 
     $exists = $wpdb->get_var(
       $wpdb->prepare(
@@ -43,21 +88,18 @@ class FormRepository
     );
 
     if ($exists) {
-      $wpdb->update(
+      return $wpdb->update(
         $this->table_schemas,
         $data,
         ['form_name' => $data['form_name']],
-        ['%s', '%s', '%d', '%s', '%s', '%s'],
+        $formats,
         ['%s']
       );
-    } else {
-      $data['created_at'] = current_time('mysql');
-      $wpdb->insert(
-        $this->table_schemas,
-        $data,
-        ['%s', '%s', '%d', '%s', '%s', '%s', '%s']
-      );
     }
+
+    $data['created_at'] = current_time('mysql');
+    $formats[] = '%s';
+    return $wpdb->insert($this->table_schemas, $data, $formats);
   }
 
   /**
