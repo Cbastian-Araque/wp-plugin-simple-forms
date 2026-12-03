@@ -6,6 +6,7 @@
 
 namespace CbastianAraque\SimpleForms\Frontend;
 
+use CbastianAraque\SimpleForms\TimeField;
 use SimpleForms_Options;
 
 class FormRenderer
@@ -39,7 +40,7 @@ class FormRenderer
             // Valores seguros y con fallback
             $type        = $field['type']        ?? 'text';
             $label       = strip_tags($field['label'] ?? '');
-            $required    = (!empty($field['required']) && $field['required'] === 'true') ? 'required' : '';
+            $required    = in_array($field['required'] ?? false, [true, 'true'], true) ? 'required' : '';
             $placeholder = isset($field['placeholder']) ? esc_attr($field['placeholder']) : '';
             $value       = isset($field['value']) ? esc_attr($field['value']) : '';
             $class       = isset($field['class']) ? esc_attr($field['class']) : '';
@@ -54,6 +55,14 @@ class FormRenderer
 
             switch ($type) {
 
+                case 'time':
+                    $time = TimeField::settings($field);
+                    if ($time !== null) {
+                        $this->renderTime((string) $field_id, $field, $time, $required);
+                        break;
+                    }
+                    // Los campos de hora existentes conservan el selector nativo.
+
                 /* ---------------------------
                    CAMPOS DE TEXTO BÁSICOS
                 ---------------------------- */
@@ -64,7 +73,6 @@ class FormRenderer
                 case 'tel':
                 case 'password':
                 case 'date':
-                case 'time':
                     $emailList = '';
                     $hintId = '';
                     if ($type === 'email' && (string) $field_id === $recipientField) {
@@ -235,5 +243,45 @@ class FormRenderer
         echo '</form>';
 
         return ob_get_clean();
+    }
+
+    private function renderTime(string $id, array $field, array $settings, string $required): void
+    {
+        [$min, $max, $step] = TimeField::limits($settings);
+        $value = $field['value'] ?? '';
+        $slots = TimeField::slots($settings);
+        $end = $settings['role'] === 'end';
+        $description = wp_unique_id('simpleforms-time-hint-');
+        $attributes = ' id="' . esc_attr($id) . '" name="' . esc_attr($id) . '" class="' . esc_attr($field['class'] ?? '') . '"';
+        $attributes .= ' aria-describedby="' . esc_attr($description) . '" ' . $required;
+
+        if ($end) {
+            wp_enqueue_script('simpleforms-time-fields', PLUGIN_URL . 'assets/src/frontend/time-fields.js', [], PLUGIN_VERSION, true);
+            $attributes .= ' data-time-start="' . esc_attr($settings['start_field']) . '"'
+                . ' data-time-min="' . esc_attr($min) . '" data-time-max="' . esc_attr($max) . '" data-time-step="' . esc_attr($step) . '"'
+                . ' data-time-choose-start="' . esc_attr__('Selecciona primero una hora de inicio válida.', 'simple-forms') . '"'
+                . ' data-time-unavailable="' . esc_attr__('No hay una hora de fin disponible para ese inicio.', 'simple-forms') . '"'
+                . ' data-time-after="' . esc_attr__('Selecciona una hora de fin posterior al inicio.', 'simple-forms') . '"';
+        }
+
+        if ($slots === []) {
+            echo '<input type="time" min="' . esc_attr($min) . '" max="' . esc_attr($max) . '" step="' . esc_attr($step * 60)
+                . '" value="' . esc_attr($value) . '"' . $attributes . '>';
+        } else {
+            echo '<select' . $attributes . '><option value="">' . esc_html__('Selecciona una hora', 'simple-forms') . '</option>';
+            foreach ($slots as $slot) {
+                echo '<option value="' . esc_attr($slot) . '"' . selected($value, $slot, false) . '>' . esc_html($slot) . '</option>';
+            }
+            echo '</select>';
+        }
+
+        echo '<small id="' . esc_attr($description) . '">';
+        if ($settings['min'] !== '' || $settings['max'] !== '' || $step > 1) {
+            echo esc_html(sprintf(__('De %1$s a %2$s, en intervalos de %3$d minutos.', 'simple-forms'), $min, $max, $step)) . ' ';
+        }
+        if ($end) {
+            echo '<span data-time-status role="status">' . esc_html__('La hora de fin debe ser posterior al inicio.', 'simple-forms') . '</span>';
+        }
+        echo '</small>';
     }
 }

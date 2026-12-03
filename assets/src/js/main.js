@@ -139,6 +139,12 @@
     const tabs = $formPreview.find('[role="tab"]').get();
     const mailEditorIds = ['simpleforms-mail-user-message', 'simpleforms-mail-admin-message'];
     const $placeholderControls = $formPreview.find('.simpleforms-mail-placeholders');
+    const $timeRole = $('#simpleforms-time-role');
+    const $timeMin = $('#simpleforms-time-min');
+    const $timeMax = $('#simpleforms-time-max');
+    const $timeStep = $('#simpleforms-time-step');
+    const $timeStart = $('#simpleforms-time-start-field');
+    const $timeError = $('#simpleforms-time-settings-error');
 
     let $selectField = $('#type-field');
     let $requiredField = $('#required-field');
@@ -225,6 +231,65 @@
       return fields;
     }
 
+    function refreshTimeStarts(selected = $timeStart.val()) {
+      const isEnd = $timeRole.val() === 'end';
+      $('#simpleforms-time-start-settings').prop('hidden', !isEnd);
+      if (!isEnd) return;
+
+      const editingId = $wrapperFields.find('.is-editing').attr('data-field-id');
+      $timeStart.find('option').slice(1).remove();
+      $wrapperFields.find('.field-form').each(function () {
+        const id = this.getAttribute('data-field-id');
+        const field = JSON.parse(this.getAttribute('data-info-field'))[id];
+        if (id !== editingId && field.type === 'time' && field.extras?.time?.role === 'start') {
+          const label = $(this).find('.field-label').text().trim();
+          $timeStart.append(new Option(label ? `${label} (${id})` : id, id));
+        }
+      });
+      $timeStart.val(selected);
+      if ($timeStart.val() === null) $timeStart.val('');
+    }
+
+    function loadTimeSettings(settings = {}) {
+      $timeRole.val(settings.role || 'standalone');
+      $timeMin.val(settings.min || '');
+      $timeMax.val(settings.max || '');
+      $timeStep.val(settings.step ?? 1);
+      $timeStart.val('');
+      $timeError.prop('hidden', true);
+      refreshTimeStarts(settings.start_field || '');
+    }
+
+    function readTimeSettings() {
+      const role = $timeRole.val();
+      const min = $timeMin.val();
+      const max = $timeMax.val();
+      const step = Number($timeStep.val() || 1);
+      const startField = role === 'end' ? $timeStart.val() : '';
+      let error = '';
+
+      if ($timeMin[0].validity.badInput || $timeMax[0].validity.badInput) {
+        error = 'Completa las horas del rango o deja los límites en blanco.';
+      } else if (min && max && min > max) {
+        error = 'La última hora permitida debe ser igual o posterior a la primera.';
+      } else if ($timeStep[0].validity.badInput || !Number.isInteger(step) || step < 1 || step > 1440) {
+        error = 'Indica un intervalo entero de 1 a 1440 minutos.';
+      } else if (role === 'end' && !startField) {
+        error = 'Selecciona un campo de inicio. Si aún no existe, crea primero una hora de inicio.';
+      }
+
+      $timeError.text(error).prop('hidden', !error);
+      return error ? null : { role, min, max, step, start_field: startField };
+    }
+
+    function isLinkedTimeStart(id) {
+      return Object.values(getFormFields()).some((field) => field.type === 'time'
+        && field.extras?.time?.role === 'end' && field.extras.time.start_field === id);
+    }
+
+    $timeRole.on('change', () => refreshTimeStarts());
+    $('.extra-time').on('input change', 'input, select', () => $timeError.prop('hidden', true));
+
     function refreshMailFields(selectedField = $mailEmailField.val()) {
       $mailEmailField.prop('required', ['user', 'both'].includes($mailRecipient.val()));
       $mailEmailField.find('option').slice(1).remove();
@@ -296,6 +361,7 @@
       setFieldLabel('');
       $selectField.val('text').trigger('change'); // Select
       $validateDate.val('').trigger('change'); // Select
+      loadTimeSettings();
       $requiredField.prop('checked', false); // Campo requerido
       $customClassField.val(''); // Campo de clases personalizadas
       $fileMultiple.prop('checked', false);
@@ -308,10 +374,10 @@
     }
 
     $('.btn-edit').on('click', function (e) { // Actualizar campo
+      if (!add_field(true)) return;
+
       $containerButtonsEditing.removeClass('editing');
       $btnAddField.removeClass('no-show');
-      add_field(true);
-      clearSettingsField();
       $('.field-form').removeClass('is-editing');
     });
 
@@ -405,6 +471,19 @@
         objExtras['validation_rules'] = VALIDATION_RULES;
       }
 
+      if (typeField === 'time') {
+        const timeSettings = readTimeSettings();
+        if (timeSettings === null) return false;
+
+        objExtras.time = timeSettings;
+      }
+
+      if (isEditing && objExtras.time?.role !== 'start'
+        && isLinkedTimeStart($wrapperFields.find('.is-editing').attr('data-field-id'))) {
+        alert('Este campo está vinculado a una hora de fin. Cambia primero el inicio seleccionado en esa hora de fin.');
+        return false;
+      }
+
       if (classField !== '') { // Agregar clase personalizada al campo
         objExtras['div_class'] = classField;
       }
@@ -427,9 +506,12 @@
         const fieldElement = newField.createField();
 
         // Añadir el nuevo campo al contenedor
-        $wrapperFields.append(fieldElement);
+        if (fieldElement) $wrapperFields.append(fieldElement);
         clearSettingsField(); // limpiar/reiniciar el formulario de creación/edición
+        return true;
       }
+
+      return false;
     }
 
     $($selectField).on('change', function (e) {
@@ -437,6 +519,7 @@
       $(`[class^="options-"]`).html(''); // Limpiar los campos adicionales (extra)
       $(`.extra`).removeClass('extra-visible');
       $(`.extra-${fieldSelected}`).addClass('extra-visible'); // Mostrar campos extras de campo seleccionado
+      if (fieldSelected === 'time') refreshTimeStarts();
     });
 
     $checkedForTyc.on('change', function () {
@@ -462,6 +545,10 @@
 
     function removeElement() { // Elimina un campo o elemento del campo (opción)
       $('body').on('click', '.btn-caution', function (e) {
+        if ($(this).hasClass('btn-delete-field') && isLinkedTimeStart($(this).closest('.field-form').attr('data-field-id'))) {
+          alert('Este campo está vinculado a una hora de fin. Cambia primero el inicio seleccionado en esa hora de fin.');
+          return;
+        }
         $(this).parent().remove();
       });
     }
@@ -487,7 +574,8 @@
 
               $selectField.val(campo.type).trigger('change');
               setFieldLabel(campo.label);
-              $requiredField.prop('checked', campo.required);
+              $requiredField.prop('checked', campo.required === true || campo.required === 'true');
+              if (campo.type === 'time') loadTimeSettings(campo.extras?.time);
 
               if (campo.extras) { // Obtener los campos extras para editar
                 const optionsToEdit = campo.extras.options;
@@ -678,6 +766,7 @@
       // Configurar el observer
       const observer = new MutationObserver(function (mutations) {
         refreshMailFields();
+        if ($selectField.val() === 'time') refreshTimeStarts();
         mutations.forEach(function (mutation) {
           mutation.addedNodes.forEach(function (node) {
             if ($(node).is('div.field-form')) {

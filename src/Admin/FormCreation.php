@@ -317,6 +317,46 @@ function simple_forms_render_page()
                 </select>
               </div>
             </div>
+            <div class="extra extra-time">
+              <div class="basic-field">
+                <label for="simpleforms-time-role">Uso de la hora</label>
+                <select id="simpleforms-time-role">
+                  <option value="standalone">Hora independiente</option>
+                  <option value="start">Hora de inicio</option>
+                  <option value="end">Hora de fin</option>
+                </select>
+              </div>
+              <div id="simpleforms-time-start-settings" hidden>
+                <div class="basic-field">
+                  <label for="simpleforms-time-start-field">Campo de inicio</label>
+                  <select id="simpleforms-time-start-field">
+                    <option value="">Selecciona un campo de inicio</option>
+                  </select>
+                  <span class="description">La hora de fin debe ser posterior al inicio del mismo día.</span>
+                </div>
+              </div>
+              <div class="basic-field">
+                <label for="simpleforms-time-min">Primera hora permitida</label>
+                <input type="time" id="simpleforms-time-min">
+              </div>
+              <div class="basic-field">
+                <label for="simpleforms-time-max">Última hora permitida</label>
+                <input type="time" id="simpleforms-time-max">
+                <span class="description">Deja los límites en blanco para permitir todo el día.</span>
+              </div>
+              <div class="basic-field">
+                <label for="simpleforms-time-step">Intervalo en minutos</label>
+                <input type="number" id="simpleforms-time-step" min="1" max="1440" step="1" value="1" list="simpleforms-time-intervals">
+                <datalist id="simpleforms-time-intervals">
+                  <option value="1"></option>
+                  <option value="15"></option>
+                  <option value="30"></option>
+                  <option value="60"></option>
+                </datalist>
+                <span class="description">Usa 60 para ofrecer una opción cada hora a partir de la primera hora permitida.</span>
+              </div>
+              <div id="simpleforms-time-settings-error" class="notice notice-error inline" role="alert" hidden></div>
+            </div>
           </div>
 
           <button class="btn-add-field btn-secondary">Crear campo</button>

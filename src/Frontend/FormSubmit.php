@@ -2,6 +2,7 @@
 
 use CbastianAraque\SimpleForms\Frontend\FormNotifications;
 use CbastianAraque\SimpleForms\Frontend\Recaptcha;
+use CbastianAraque\SimpleForms\TimeField;
 
 if (!defined('ABSPATH')) exit;
 
@@ -47,6 +48,10 @@ class SimpleForms_FormSubmit
     // Obtener y decodificar schema de campos
     $fields_schema = json_decode($form->form_fields ?? '', true);
     $fields_schema = is_array($fields_schema) ? $fields_schema : [];
+    $timeError = TimeField::validateSubmission($fields_schema, $_POST);
+    if ($timeError !== null) {
+      wp_die(esc_html($timeError->get_error_message()), '', ['response' => 400, 'back_link' => true]);
+    }
 
     // Crear registro principal
     $inserted = $wpdb->insert(

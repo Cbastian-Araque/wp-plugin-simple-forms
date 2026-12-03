@@ -6,6 +6,7 @@
 namespace CbastianAraque\SimpleForms\Database;
 
 use CbastianAraque\SimpleForms\MailRecipients;
+use CbastianAraque\SimpleForms\TimeField;
 
 if (!defined('ABSPATH')) exit;
 
@@ -31,6 +32,10 @@ class FormRepository
     $fields = $form['fields'] ?? [];
     if (!is_array($fields)) {
       return new \WP_Error('invalid_fields', 'Los campos del formulario son inválidos.');
+    }
+    $timeError = TimeField::validateSettings($fields);
+    if ($timeError !== null) {
+      return $timeError;
     }
 
     $formName = to_slug(sanitize_text_field($form['settings']['titulo']));
