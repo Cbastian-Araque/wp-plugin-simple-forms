@@ -13,6 +13,8 @@
  * Text Domain: simple-forms
  */
 
+use CbastianAraque\SimpleForms\Frontend\Shortcodes;
+
 function to_slug($text)
 {
     // Convertir a minúsculas
@@ -35,6 +37,8 @@ function to_slug($text)
 }
 
 if (!defined('ABSPATH')) exit; // Evita acceso directo
+require_once __DIR__ . '/vendor/autoload.php';
+
 define('PLUGIN_FILE', __FILE__); // Obtener la información del plugin (header)
 
 // Constantes
@@ -46,11 +50,8 @@ require_once('enqueue.php');
 // Incluir archivos
 require_once plugin_dir_path(__FILE__) . 'src/Database/Options.php';
 require_once plugin_dir_path(__FILE__) . 'src/Database/Migration.php';
-require_once plugin_dir_path(__FILE__) . 'src/Database/FormRepository.php';
 require_once plugin_dir_path(__FILE__) . 'src/Admin/Admin.php';
-require_once plugin_dir_path(__FILE__) . 'src/Frontend/FormRenderer.php';
 require_once plugin_dir_path(__FILE__) . 'src/Frontend/FormSubmit.php';
-require_once plugin_dir_path(__FILE__) . 'src/Frontend/Shortcodes.php';
 
 // Includes
 require_once plugin_dir_path(__FILE__) . 'includes/includes.php';
@@ -64,7 +65,7 @@ new SimpleForms_FormHandler();
 
 // Inicializar shortcodes
 add_action('init', function() {
-  new \SimpleForms\Frontend\Shortcodes();
+  new Shortcodes();
 });
 
 new SimpleForms_FormSubmit();

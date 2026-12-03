@@ -4,9 +4,9 @@
  * Registrar los shortcodes y renderizar formularios
  */
 
-namespace SimpleForms\Frontend;
+namespace CbastianAraque\SimpleForms\Frontend;
 
-use SimpleForms\Database\FormsRepository;
+use CbastianAraque\SimpleForms\Database\FormRepository;
 
 class Shortcodes
 {
@@ -25,8 +25,7 @@ class Shortcodes
       return "<p>Error: Falta el atributo ID en el shortcode.</p>";
     }
 
-    // Instanciar correctamente el repositorio SIN namespace
-    $repo = new \SimpleForms_FormsRepository();
+    $repo = new FormRepository();
 
     $form = $repo->get_form($atts['id']);
 

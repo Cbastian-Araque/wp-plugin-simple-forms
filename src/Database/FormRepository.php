@@ -3,9 +3,11 @@
 /**
  * CRUD para formularios
  */
+namespace CbastianAraque\SimpleForms\Database;
+
 if (!defined('ABSPATH')) exit;
 
-class SimpleForms_FormsRepository
+class FormRepository
 {
   private $prefix;
   private $table_schemas;

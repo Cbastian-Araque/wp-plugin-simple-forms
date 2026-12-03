@@ -4,7 +4,7 @@
  * Clase que Renderiza el JSON (desde DB) del formulario
  */
 
-namespace SimpleForms\Frontend;
+namespace CbastianAraque\SimpleForms\Frontend;
 
 class FormRenderer
 {

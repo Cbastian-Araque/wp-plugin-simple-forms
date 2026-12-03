@@ -1,4 +1,7 @@
 <?php
+
+use CbastianAraque\SimpleForms\Database\FormRepository;
+
 class SimpleForms_FormHandler
 {
 
@@ -22,7 +25,7 @@ class SimpleForms_FormHandler
     $form = $_POST['form'];
 
     // Llamar al repositorio
-    $repo = new SimpleForms_FormsRepository();
+    $repo = new FormRepository();
     $repo->save_form($form);
 
     wp_send_json_success("Formulario guardado correctamente");
@@ -43,7 +46,7 @@ class SimpleForms_FormHandler
 
     $form_id = intval($_POST['form_id']);
 
-    $repo = new SimpleForms_FormsRepository();
+    $repo = new FormRepository();
 
     // Primero obtener el id del formualrio (la función delete usa el ID)
     global $wpdb;

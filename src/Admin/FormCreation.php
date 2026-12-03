@@ -1,4 +1,8 @@
-<?php // Callback que renderiza el contenido de la página
+<?php
+
+use CbastianAraque\SimpleForms\Database\FormRepository;
+
+// Callback que renderiza el contenido de la página
 function simple_forms_render_page()
 {
   $forms = [];
@@ -297,13 +301,8 @@ function sf_handle_form_submission($data)
     ]
   ];
 
-  // Incluir el repositorio si no está cargado
-  if (!class_exists('SimpleForms_FormsRepository')) {
-    require_once plugin_dir_path(__FILE__) . 'src/Database/FormsRepository.php';
-  }
-
   // Guardar el formulario
-  $repo = new SimpleForms_FormsRepository();
+  $repo = new FormRepository();
   $repo->save_form($form);
 
   // Redirigir al listado después de guardar

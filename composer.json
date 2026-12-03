@@ -1,0 +1,25 @@
+{
+    "name": "cbastian-araque/simple-forms",
+    "description": "Plugin para crear y gestionar formulario, se guardan registros en base de datos y se despachan correos",
+    "type": "wordpress-plugin",
+    "license": "GPL-3.0-only",
+    "autoload": {
+        "psr-4": {
+            "CbastianAraque\\SimpleForms\\": "src/"
+        },
+        "exclude-from-classmap": [
+            "/src/Admin/FormHandler.php",
+            "/src/Database/Migration.php",
+            "/src/Database/Options.php",
+            "/src/Frontend/FormSubmit.php"
+        ]
+    },
+    "authors": [
+        {
+            "name": "Sebastian Araque",
+            "email": "cbastian97araque@gmail.com"
+        }
+    ],
+    "minimum-stability": "stable",
+    "require": {}
+}

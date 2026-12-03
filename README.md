@@ -13,7 +13,24 @@ Diseñado con **Programación Orientada a Objetos (POO)** y **JavaScript moderno
 - **Arquitectura modular y orientada a objetos**
 
 ## Desarrollo
+- **Autocarga de PHP**. Ejecuta `composer install` dentro de `simple-forms` al preparar el entorno local.
 - **Minifcar archivos /dist** ejecutar _npx vite build_ para crear y minificar los scripts y estilos
+
+## ZIP instalable
+
+Desde la carpeta `simple-forms`, con los JavaScript compilados en `assets/dist/`, ejecuta:
+
+```sh
+composer install --no-dev --optimize-autoloader
+release_dir=$(mktemp -d)
+cd ..
+zip -r "$release_dir/simple-forms.zip" simple-forms \
+  -x 'simple-forms/.git' 'simple-forms/.git/*' 'simple-forms/.gitignore' \
+     'simple-forms/.vscode/*' 'simple-forms/.env*' 'simple-forms/node_modules/*'
+printf '%s\n' "$release_dir/simple-forms.zip"
+```
+
+El ZIP incluye `vendor/autoload.php` y se puede subir desde el administrador de WordPress.
 
 ## Tecnologías
 1. PHP8+

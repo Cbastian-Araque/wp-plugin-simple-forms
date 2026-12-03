@@ -1,7 +1,10 @@
 <?php
+
+use CbastianAraque\SimpleForms\Database\FormRepository;
+
 function simple_forms_listing_cb()
 {
-  $get_forms = new SimpleForms_FormsRepository;
+  $get_forms = new FormRepository();
   $results = $get_forms->get_all_forms();
 
   if (empty($results)) {
