@@ -22,6 +22,14 @@ function simple_forms_add_admin_menu()
 add_action('admin_menu', 'simple_forms_subp_reports');
 function simple_forms_subp_reports()
 {
+  add_submenu_page(
+    'simple-forms',
+    'Ajustes de Simple Forms',
+    'Ajustes',
+    'manage_options',
+    'simple-forms-settings',
+    'simple_forms_render_settings'
+  );
 
   // Añadir subpágina bajo el menú principal con slug 'plugin-options'
   add_submenu_page(

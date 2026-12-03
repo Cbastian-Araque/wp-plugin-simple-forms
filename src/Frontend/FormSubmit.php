@@ -1,6 +1,7 @@
 <?php
 
 use CbastianAraque\SimpleForms\Frontend\FormNotifications;
+use CbastianAraque\SimpleForms\Frontend\Recaptcha;
 
 if (!defined('ABSPATH')) exit;
 
@@ -39,6 +40,10 @@ class SimpleForms_FormSubmit
       wp_die("Error: el formulario no existe en la base de datos.");
     }
 
+    if (!Recaptcha::verify(SimpleForms_Options::settings(), $_POST['g-recaptcha-response'] ?? '')) {
+      wp_die(esc_html__('No se pudo verificar reCAPTCHA. Vuelve al formulario e inténtalo nuevamente.', 'simple-forms'), '', ['response' => 403]);
+    }
+
     // Obtener y decodificar schema de campos
     $fields_schema = json_decode($form->form_fields ?? '', true);
     $fields_schema = is_array($fields_schema) ? $fields_schema : [];
@@ -60,7 +65,7 @@ class SimpleForms_FormSubmit
     // Guardar campos enviados
     foreach ($_POST as $key => $value) {
 
-      if (in_array($key, ['simple_form_id', 'simple_form_submit', 'action'])) {
+      if (in_array($key, ['simple_form_id', 'simple_form_submit', 'action', 'g-recaptcha-response'], true)) {
         continue;
       }
 

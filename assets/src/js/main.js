@@ -172,6 +172,7 @@
 
       const showingMail = activeTab.id !== 'simpleforms-tab-fields';
       $settingsField.prop('hidden', showingMail);
+      $('#simpleforms-prefooter-setting').prop('hidden', showingMail);
       $formPreview.toggleClass('simpleforms-mail-active', showingMail);
     }
 
@@ -743,6 +744,7 @@
         fields: getFormFields(),
         settings: {
           titulo: formTitle,
+          show_prefooter: $('#simpleforms-show-prefooter').is(':checked') ? 1 : 0,
           mail: {
             recipient: $mailRecipient.val(),
             email_field: $mailEmailField.val() || '',

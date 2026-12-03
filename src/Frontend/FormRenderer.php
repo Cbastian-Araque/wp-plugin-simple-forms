@@ -6,6 +6,8 @@
 
 namespace CbastianAraque\SimpleForms\Frontend;
 
+use SimpleForms_Options;
+
 class FormRenderer
 {
     public function render($form, $fields)
@@ -17,9 +19,18 @@ class FormRenderer
         $mail = json_decode($form['mail_settings'] ?? '', true);
         $recipientField = in_array($mail['recipient'] ?? '', ['user', 'both'], true) ? ($mail['email_field'] ?? null) : null;
 
+        $settings = SimpleForms_Options::settings();
+        $captchaAttributes = '';
+        if ($settings['recaptcha_enabled']) {
+            Recaptcha::enqueue($settings);
+            $captchaAttributes = ' data-recaptcha="' . esc_attr($settings['recaptcha_version']) . '"'
+                . ' data-recaptcha-site-key="' . esc_attr($settings['recaptcha_site_key']) . '"'
+                . ' data-recaptcha-action="' . esc_attr(Recaptcha::ACTION) . '"';
+        }
+
         ob_start();
 
-        echo '<form class="simple-form" action="' . admin_url('admin-post.php') . '" method="post" enctype="multipart/form-data">';
+        echo '<form class="simple-form" action="' . esc_url(admin_url('admin-post.php')) . '" method="post" enctype="multipart/form-data"' . $captchaAttributes . '>';
 
         echo "<div class='wrapper-fields'>";
 
@@ -201,6 +212,19 @@ class FormRenderer
             }
 
             echo "</fieldset>";
+        }
+
+        if ($settings['recaptcha_enabled']) {
+            if ($settings['recaptcha_version'] === 'v2') {
+                echo '<div class="simpleforms-recaptcha-widget"></div>';
+            } else {
+                echo '<input type="hidden" name="g-recaptcha-response" value="">';
+            }
+            echo '<p class="simpleforms-recaptcha-error" role="alert" hidden>'
+                . esc_html__('Completa la verificación reCAPTCHA o inténtalo nuevamente.', 'simple-forms') . '</p>';
+        }
+        if (!empty($form['show_prefooter']) && $settings['prefooter'] !== '') {
+            echo '<div class="simpleforms-prefooter">' . wp_kses_post(wpautop($settings['prefooter'])) . '</div>';
         }
 
         echo '<button type="submit">Enviar</button>';

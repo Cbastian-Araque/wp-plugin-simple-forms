@@ -140,6 +140,9 @@ function simple_forms_render_page()
           }
           ?>
         </div>
+        <p id="simpleforms-prefooter-setting">
+          <label><input type="checkbox" id="simpleforms-show-prefooter" name="show_prefooter" value="1" <?php checked(!empty($forms[0]['show_prefooter'])); ?>> <?php esc_html_e('Mostrar el texto general antes del botón Enviar', 'simple-forms'); ?></label>
+        </p>
 
         <div id="simpleforms-panel-user-mail" role="tabpanel" aria-labelledby="simpleforms-tab-user-mail" hidden>
             <p>
@@ -329,7 +332,7 @@ function simple_forms_render_page()
 <?php }
 
 
-function simple_forms_mail_editor(array $mail, string $recipient): void
+function simple_forms_mail_editor(array $mail, string $recipient, string $group = 'mail'): void
 {
   $message = $mail[$recipient . '_message'] ?? '';
   if (($mail['message_format'] ?? '') !== 'html') {
@@ -337,7 +340,7 @@ function simple_forms_mail_editor(array $mail, string $recipient): void
   }
 
   wp_editor($message, 'simpleforms-mail-' . $recipient . '-message', [
-    'textarea_name' => 'mail[' . $recipient . '_message]',
+    'textarea_name' => $group . '[' . $recipient . '_message]',
     'textarea_rows' => 8,
     'media_buttons' => false,
     'wpautop' => false,
@@ -386,6 +389,7 @@ function sf_handle_form_submission($data)
     'fields'   => $form_fields,
     'settings' => [
       'titulo' => $form_title,
+      'show_prefooter' => !empty($data['show_prefooter']),
     ]
   ];
   if (isset($data['mail']) && is_array($data['mail'])) {

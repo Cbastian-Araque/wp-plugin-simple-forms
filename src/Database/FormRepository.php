@@ -44,6 +44,11 @@ class FormRepository
     ];
     $formats = ['%s', '%s', '%d', '%s', '%s', '%s'];
 
+    if (isset($form['settings']['show_prefooter'])) {
+      $data['show_prefooter'] = (int) in_array($form['settings']['show_prefooter'], [1, '1', true], true);
+      $formats[] = '%d';
+    }
+
     $mail = $form['settings']['mail'] ?? null;
     if ($mail !== null) {
       $recipient = $mail['recipient'] ?? '';
